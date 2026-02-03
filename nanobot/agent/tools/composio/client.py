@@ -114,13 +114,21 @@ class ComposioClient:
             List of connection info dictionaries.
         """
         try:
+            # Get entity for this user
+            entity = self._client.get_entity(user_id)
             # Run synchronous method in thread pool
-            # Note: API method may vary - entities.get_connections or similar
-            connections = await asyncio.to_thread(
-                self._client.client.connected_accounts.get,
-                entity_id=user_id,
-            )
-            return connections
+            connections = await asyncio.to_thread(entity.get_connections)
+            # Convert to list of dicts for consistent API
+            return [
+                {
+                    "id": conn.id,
+                    "app": conn.appName,
+                    "status": conn.status,
+                    "createdAt": conn.createdAt,
+                    "entityId": conn.entityId,
+                }
+                for conn in connections
+            ]
         except Exception as e:
             logger.error(f"Failed to get connections: {e}")
             return []
@@ -140,16 +148,66 @@ class ComposioClient:
             Connection initiation result with redirect_url if needed.
         """
         try:
+            # Get entity for this user
+            entity = self._client.get_entity(user_id)
             # Run synchronous method in thread pool
             result = await asyncio.to_thread(
-                self._client.client.connected_accounts.initiate,
-                entity_id=user_id,
-                integration=app.upper(),
+                entity.initiate_connection,
+                app_name=app.upper(),
                 redirect_url=redirect_url,
             )
-            return result
+            # Convert ConnectionRequestModel to dict
+            return {
+                "redirectUrl": result.redirectUrl,
+                "connectionStatus": result.connectionStatus,
+                "connectedAccountId": result.connectedAccountId,
+            }
         except Exception as e:
             logger.error(f"Failed to initiate connection for {app}: {e}")
+            return {"error": str(e), "success": False}
+
+    async def disconnect(self, user_id: str, app: str) -> dict[str, Any]:
+        """
+        Disconnect an app for a user.
+
+        Args:
+            user_id: User identifier.
+            app: App name (e.g., "gmail").
+
+        Returns:
+            Result dictionary with success status.
+        """
+        try:
+            # Get connections for this user
+            connections = await self.get_connections(user_id)
+
+            # Find the connection for this app
+            app_lower = app.lower()
+            conn = next(
+                (c for c in connections if c.get("app", "").lower() == app_lower),
+                None
+            )
+
+            if not conn:
+                return {"error": f"{app} is not connected", "success": False}
+
+            connection_id = conn.get("id")
+            if not connection_id:
+                return {"error": "Connection ID not found", "success": False}
+
+            # Use the HTTP client to delete the connection
+            # The Composio SDK connected_accounts endpoint supports DELETE
+            await asyncio.to_thread(
+                lambda: self._client.http.delete(
+                    url=f"https://backend.composio.dev/api/v1/connectedAccounts/{connection_id}"
+                )
+            )
+
+            logger.info(f"Disconnected {app} for user {user_id}")
+            return {"success": True, "app": app}
+
+        except Exception as e:
+            logger.error(f"Failed to disconnect {app}: {e}")
             return {"error": str(e), "success": False}
 
     @property

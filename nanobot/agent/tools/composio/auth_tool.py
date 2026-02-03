@@ -237,23 +237,17 @@ This revokes access and removes the connection."""
 
             logger.info(f"Disconnecting {app_normalized} for user {self._user_id}")
 
-            # Note: Exact API may vary - this is the expected pattern
-            # Will be validated during testing
-            try:
-                await self._client.client.entities.delete_connection(
-                    entity_id=self._user_id,
-                    app_name=app_normalized.upper()
-                )
-            except AttributeError:
-                # Alternative API pattern
-                connections = await self._client.get_connections(self._user_id)
-                conn = next((c for c in connections if c.get("app", "").lower() == app_normalized), None)
-                if conn and "id" in conn:
-                    await self._client.client.connections.delete(connection_id=conn["id"])
-                else:
-                    return f"{app} is not currently connected."
+            result = await self._client.disconnect(self._user_id, app_normalized)
 
-            return f"Successfully disconnected {app_normalized}. You can reconnect anytime by saying 'connect {app_normalized}'."
+            if result.get("success"):
+                return f"Successfully disconnected {app_normalized}. You can reconnect anytime by saying 'connect {app_normalized}'."
+            elif "error" in result:
+                error = result["error"]
+                if "not connected" in error.lower():
+                    return f"{app_normalized} is not currently connected."
+                return f"Failed to disconnect {app_normalized}: {error}"
+            else:
+                return f"Failed to disconnect {app_normalized}. Please try again or manage connections at https://app.composio.dev/connections"
 
         except Exception as e:
             error_msg = f"Error disconnecting {app}: {str(e)}"
