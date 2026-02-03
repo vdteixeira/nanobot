@@ -21,10 +21,15 @@ Integration of Composio SDK into nanobot to enable natural language interactions
   3. User can disconnect any connected account
   4. User can ask nanobot to list, search, and read information from all connected tools through natural language
   5. All read operations execute immediately without requiring confirmation
-**Plans**: TBD
+**Plans**: 6 plans
 
 Plans:
-- [ ] TBD after phase planning
+- [ ] 01-01-PLAN.md — Foundation setup (config, package, types)
+- [ ] 01-02-PLAN.md — AsyncComposio client wrapper
+- [ ] 01-03-PLAN.md — ComposioTool base class with schema normalization
+- [ ] 01-04-PLAN.md — Tool factory and AgentLoop integration
+- [ ] 01-05-PLAN.md — OAuth management tools (connect/status/disconnect)
+- [ ] 01-06-PLAN.md — Multi-app verification and skill documentation
 
 ### Phase 2: Write Operations & Confirmation Flow
 **Goal**: User can safely perform write actions in connected tools with preview and approval
@@ -47,5 +52,5 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Read Operations | 0/TBD | Not started | - |
+| 1. Foundation & Read Operations | 0/6 | Planned | - |
 | 2. Write Operations & Confirmation Flow | 0/TBD | Not started | - |
