@@ -43,14 +43,19 @@ Plans:
   5. User can send Slack messages and update status through nanobot
   6. User can create, update, and cancel calendar events via natural language
   7. All write operations require explicit confirmation before execution
-**Plans**: TBD
+**Plans**: 6 plans
 
 Plans:
-- [ ] TBD after phase planning
+- [ ] 02-01-PLAN.md — Confirmation infrastructure (ConfirmationManager, PreviewGenerator)
+- [ ] 02-02-PLAN.md — Config update (confirmation_timeout, read_only=False)
+- [ ] 02-03-PLAN.md — AgentLoop integration (interception, detection, handling)
+- [ ] 02-04-PLAN.md — Enable write tools in factory
+- [ ] 02-05-PLAN.md — Update skill documentation for Phase 2
+- [ ] 02-06-PLAN.md — Human verification of confirmation flow
 
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Read Operations | 6/6 | ✅ Complete | 2026-02-03 |
-| 2. Write Operations & Confirmation Flow | 0/TBD | Not started | - |
+| 2. Write Operations & Confirmation Flow | 0/6 | Not started | - |
