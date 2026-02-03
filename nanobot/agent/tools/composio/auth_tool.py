@@ -6,7 +6,7 @@ from loguru import logger
 
 from nanobot.agent.tools.base import Tool
 from nanobot.agent.tools.composio.client import ComposioClient
-from nanobot.agent.tools.composio.types import ComposioApp, ConnectionStatus
+from nanobot.agent.tools.composio.types import ComposioApp
 
 
 class ComposioConnectTool(Tool):
@@ -166,13 +166,10 @@ To connect an app, you can say things like:
 
                 # Status emoji
                 if status.upper() == "ACTIVE":
-                    emoji = "green_circle"
                     status_text = "Connected"
                 elif status.upper() == "EXPIRED":
-                    emoji = "yellow_circle"
                     status_text = "Expired (reconnect needed)"
                 else:
-                    emoji = "red_circle"
                     status_text = status
 
                 status_lines.append(f"- **{app_name}**: {status_text}")

@@ -106,12 +106,12 @@ class AgentLoop:
 
         try:
             from nanobot.agent.tools.composio import ComposioClient
-            from nanobot.agent.tools.composio.factory import ComposioToolFactory
             from nanobot.agent.tools.composio.auth_tool import (
                 ComposioConnectTool,
-                ComposioStatusTool,
                 ComposioDisconnectTool,
+                ComposioStatusTool,
             )
+            from nanobot.agent.tools.composio.factory import ComposioToolFactory
 
             # Initialize client
             client = ComposioClient.get_instance(composio_config.api_key)

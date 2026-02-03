@@ -10,6 +10,11 @@ from nanobot.agent.tools.composio.types import (
     ConnectionInfo,
     ConnectionStatus,
 )
+from nanobot.agent.tools.composio.auth_tool import (
+    ComposioConnectTool,
+    ComposioStatusTool,
+    ComposioDisconnectTool,
+)
 
 __all__ = [
     # Types
@@ -24,4 +29,8 @@ __all__ = [
     "ComposioTool",
     # Factory
     "ComposioToolFactory",
+    # Auth Tools
+    "ComposioConnectTool",
+    "ComposioStatusTool",
+    "ComposioDisconnectTool",
 ]
