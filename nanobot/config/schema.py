@@ -72,9 +72,18 @@ class WebToolsConfig(BaseModel):
     search: WebSearchConfig = Field(default_factory=WebSearchConfig)
 
 
+class ComposioConfig(BaseModel):
+    """Composio integration configuration."""
+    api_key: str = ""
+    user_id: str = "default"  # Entity ID for OAuth connections
+    enabled_apps: list[str] = Field(default_factory=lambda: ["gmail", "slack", "trello", "googlecalendar"])
+    read_only: bool = True  # Phase 1: only read operations
+
+
 class ToolsConfig(BaseModel):
     """Tools configuration."""
     web: WebToolsConfig = Field(default_factory=WebToolsConfig)
+    composio: ComposioConfig = Field(default_factory=ComposioConfig)
 
 
 class Config(BaseSettings):
