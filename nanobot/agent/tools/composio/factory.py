@@ -42,6 +42,7 @@ class ComposioToolFactory:
         tools: list[ComposioTool] = []
         total_discovered = 0
         total_filtered = 0
+        total_write = 0  # Track write actions
 
         for app in apps:
             try:
@@ -60,6 +61,11 @@ class ComposioToolFactory:
                         logger.debug(f"Filtered write action: {action_name}")
                         continue
 
+                    # Track write actions (for confirmation flow)
+                    if cls._is_write_action(action_name):
+                        total_write += 1
+                        logger.debug(f"Registered write action (requires confirmation): {action_name}")
+
                     # Create tool wrapper
                     tool = ComposioTool(
                         client=client,
@@ -73,10 +79,16 @@ class ComposioToolFactory:
                 logger.warning(f"Failed to get tools for {app}: {e}")
                 continue
 
-        logger.info(
-            f"Created {len(tools)} Composio tools "
-            f"(discovered: {total_discovered}, filtered: {total_filtered})"
-        )
+        if read_only:
+            logger.info(
+                f"Created {len(tools)} Composio tools "
+                f"(discovered: {total_discovered}, filtered: {total_filtered} write actions)"
+            )
+        else:
+            logger.info(
+                f"Created {len(tools)} Composio tools "
+                f"(discovered: {total_discovered}, write actions: {total_write} requiring confirmation)"
+            )
         return tools
 
     @classmethod
@@ -120,3 +132,39 @@ class ComposioToolFactory:
             }
             for a in actions
         ]
+
+    @classmethod
+    async def get_write_actions(
+        cls,
+        client: ComposioClient,
+        user_id: str,
+        apps: list[str]
+    ) -> list[dict[str, str]]:
+        """
+        Get list of write actions that require confirmation.
+
+        Args:
+            client: ComposioClient instance.
+            user_id: User identifier.
+            apps: List of app names.
+
+        Returns:
+            List of write action info with name and description.
+        """
+        write_actions: list[dict[str, str]] = []
+
+        for app in apps:
+            try:
+                actions = await client.get_tools(user_id=user_id, apps=[app])
+                for action in actions:
+                    action_name = action.get("name", "")
+                    if action_name and cls._is_write_action(action_name):
+                        write_actions.append({
+                            "name": action_name.lower(),
+                            "app": app,
+                            "description": action.get("description", "")[:100]
+                        })
+            except Exception as e:
+                logger.warning(f"Failed to get write actions for {app}: {e}")
+
+        return write_actions

@@ -8,6 +8,8 @@ from loguru import logger
 
 from nanobot.agent.context import ContextBuilder
 from nanobot.agent.subagent import SubagentManager
+from nanobot.agent.tools.composio.confirmation import ConfirmationManager
+from nanobot.agent.tools.composio.preview import PreviewGenerator
 from nanobot.agent.tools.filesystem import EditFileTool, ListDirTool, ReadFileTool, WriteFileTool
 from nanobot.agent.tools.message import MessageTool
 from nanobot.agent.tools.registry import ToolRegistry
@@ -65,6 +67,10 @@ class AgentLoop:
         self._running = False
         self._register_default_tools()
         # Note: Composio tools registered async in run() method
+
+        # Confirmation system for write operations (Phase 2)
+        self.preview_generator: PreviewGenerator | None = None
+        self.confirmation_manager: ConfirmationManager | None = None
 
     def _register_default_tools(self) -> None:
         """Register the default set of tools."""
@@ -139,6 +145,15 @@ class AgentLoop:
 
             logger.info(f"Registered {len(composio_tools) + 3} Composio tools (3 auth + {len(composio_tools)} actions)")
 
+            # Initialize confirmation system for write operations
+            timeout_minutes = composio_config.confirmation_timeout_minutes
+            self.preview_generator = PreviewGenerator()
+            self.confirmation_manager = ConfirmationManager(
+                preview_generator=self.preview_generator,
+                timeout_minutes=timeout_minutes
+            )
+            logger.debug(f"Initialized confirmation system (timeout: {timeout_minutes} min)")
+
         except ImportError as e:
             logger.warning(f"Composio package not installed: {e}")
         except Exception as e:
@@ -148,6 +163,10 @@ class AgentLoop:
         """Run the agent loop, processing messages from the bus."""
         # Register async tools FIRST, before starting the loop
         await self._register_composio_tools()
+
+        # Start confirmation cleanup task
+        if self.confirmation_manager:
+            await self.confirmation_manager.start()
 
         self._running = True
         logger.info("Agent loop started")
@@ -179,6 +198,9 @@ class AgentLoop:
     def stop(self) -> None:
         """Stop the agent loop."""
         self._running = False
+        # Stop confirmation cleanup
+        if self.confirmation_manager:
+            asyncio.create_task(self.confirmation_manager.stop())
         logger.info("Agent loop stopping")
 
     async def _process_message(self, msg: InboundMessage) -> OutboundMessage | None:
@@ -195,6 +217,53 @@ class AgentLoop:
         # The chat_id contains the original "channel:chat_id" to route back to
         if msg.channel == "system":
             return await self._process_system_message(msg)
+
+        # Check for pending confirmations FIRST (before normal processing)
+        if self.confirmation_manager:
+            session_key = f"{msg.channel}:{msg.chat_id}"
+            pending = self.confirmation_manager.get_pending_for_session(session_key)
+
+            if pending:
+                # Check if message is a confirmation response
+                content_lower = msg.content.lower().strip()
+
+                # Approval keywords
+                if content_lower in ['yes', 'y', 'confirm', 'approve', 'ok', 'proceed', 'sim', 's']:
+                    latest = pending[-1]  # Most recent pending
+                    result = await self.confirmation_manager.approve(latest.id)
+
+                    if result.get("success"):
+                        response_content = f"Action completed.\n\n{result.get('result', '')}"
+                    else:
+                        response_content = f"Error: {result.get('error')}"
+
+                    return OutboundMessage(
+                        channel=msg.channel,
+                        chat_id=msg.chat_id,
+                        content=response_content
+                    )
+
+                # Rejection keywords
+                elif content_lower in ['no', 'n', 'cancel', 'abort', 'reject', 'nao', 'não']:
+                    latest = pending[-1]
+                    await self.confirmation_manager.reject(latest.id)
+                    return OutboundMessage(
+                        channel=msg.channel,
+                        chat_id=msg.chat_id,
+                        content="Action cancelled."
+                    )
+
+                # Status query
+                elif 'pending' in content_lower or 'confirmation' in content_lower:
+                    pending_list = "\n".join(
+                        f"- {c.tool_name} (ID: {c.id}, expires in {self.confirmation_manager._format_timeout(c)})"
+                        for c in pending
+                    )
+                    return OutboundMessage(
+                        channel=msg.channel,
+                        chat_id=msg.chat_id,
+                        content=f"You have {len(pending)} pending confirmation(s):\n{pending_list}\n\nReply 'yes' to approve or 'no' to cancel."
+                    )
 
         logger.info(f"Processing message from {msg.channel}:{msg.sender_id}")
 
@@ -253,7 +322,33 @@ class AgentLoop:
                 for tool_call in response.tool_calls:
                     args_str = json.dumps(tool_call.arguments)
                     logger.debug(f"Executing tool: {tool_call.name} with arguments: {args_str}")
-                    result = await self.tools.execute(tool_call.name, tool_call.arguments)
+
+                    # Get the tool instance to check if it requires confirmation
+                    tool = self.tools.get(tool_call.name)
+
+                    # Check if this tool requires confirmation (ComposioTool.requires_confirmation is True for write actions)
+                    if (
+                        self.confirmation_manager
+                        and tool
+                        and getattr(tool, 'requires_confirmation', False)
+                    ):
+                        # Create confirmation and generate preview
+                        confirmation_id = await self.confirmation_manager.create_confirmation(
+                            tool_name=tool_call.name,
+                            arguments=tool_call.arguments,
+                            channel=msg.channel,
+                            chat_id=msg.chat_id,
+                            tool_instance=tool
+                        )
+
+                        preview = await self.confirmation_manager.generate_preview(confirmation_id)
+
+                        # Return preview as the "result" - agent will relay to user
+                        result = f"**Confirmation Required**\n\n{preview}\n\nReply 'yes' to proceed or 'no' to cancel."
+                    else:
+                        # Execute directly (read operations or no confirmation system)
+                        result = await self.tools.execute(tool_call.name, tool_call.arguments)
+
                     messages = self.context.add_tool_result(
                         messages, tool_call.id, tool_call.name, result
                     )

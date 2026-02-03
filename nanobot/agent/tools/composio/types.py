@@ -39,3 +39,11 @@ class ActionResult(TypedDict):
     success: bool
     data: dict | list | str | None
     error: str | None
+
+
+class ConfirmationState(str, Enum):
+    """State of a pending confirmation."""
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    EXPIRED = "expired"

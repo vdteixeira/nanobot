@@ -78,7 +78,8 @@ class ComposioConfig(BaseModel):
     api_key: str = ""
     user_id: str = "default"  # Entity ID for OAuth connections
     enabled_apps: list[str] = Field(default_factory=lambda: ["gmail", "slack", "trello", "googlecalendar"])
-    read_only: bool = True  # Phase 1: only read operations
+    read_only: bool = False  # Phase 2: write operations enabled with confirmation
+    confirmation_timeout_minutes: int = 10  # Timeout for pending confirmations
 
 
 class ToolsConfig(BaseModel):
