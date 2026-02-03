@@ -6,7 +6,6 @@ from loguru import logger
 
 from nanobot.agent.tools.composio.client import ComposioClient
 from nanobot.agent.tools.composio.tool import ComposioTool
-from nanobot.agent.tools.composio.types import ComposioActionType
 
 
 class ComposioToolFactory:
