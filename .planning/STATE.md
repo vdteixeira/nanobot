@@ -20,18 +20,18 @@ Progress: [████████░░] 83% (5/6 Phase 1 plans complete)
 
 **Velocity:**
 - Total plans completed: 5
-- Average duration: 2.8 min
-- Total execution time: 0.23 hours
+- Average duration: 3.4 min
+- Total execution time: 0.28 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| Phase 1 | 5 | 13.8 min | 2.8 min |
+| Phase 1 | 5 | 17.0 min | 3.4 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-02 (4.0 min), 01-03 (2.4 min), 01-04 (3.6 min), 01-06 (1.0 min)
-- Trend: Improving velocity
+- Last 5 plans: 01-01 (2.8 min), 01-02 (4.0 min), 01-03 (2.4 min), 01-04 (3.6 min), 01-05 (5.0 min)
+- Trend: Slight increase (larger task scope)
 
 *Updated after each plan completion*
 
@@ -45,6 +45,10 @@ Recent decisions affecting current work:
 | Decision | Plan | Impact | Status |
 |----------|------|--------|--------|
 | Document read-only operations only in Phase 1 | 01-06 | Clear agent expectations | ✅ Implemented |
+| Separate tools for connect/status/disconnect | 01-05 | Clear LLM tool selection | ✅ Implemented |
+| Auth tools registered before action tools | 01-05 | Always available for users | ✅ Implemented |
+| Friendly error messages guide user | 01-05 | Better UX, self-service | ✅ Implemented |
+| Disconnect has fallback API patterns | 01-05 | SDK version flexibility | ✅ Implemented |
 | Factory uses class methods (no instance state) | 01-04 | Simpler API, no lifecycle management | ✅ Implemented |
 | read_only filter during Phase 1 | 01-04 | Safety - prevent accidental writes | ✅ Implemented |
 | Per-app error handling with continue | 01-04 | Resilient tool discovery | ✅ Implemented |
