@@ -1,6 +1,7 @@
 """Composio integration for nanobot - external productivity tools."""
 
 from nanobot.agent.tools.composio.client import ComposioClient
+from nanobot.agent.tools.composio.factory import ComposioToolFactory
 from nanobot.agent.tools.composio.tool import ComposioTool
 from nanobot.agent.tools.composio.types import (
     ActionResult,
@@ -21,4 +22,6 @@ __all__ = [
     "ComposioClient",
     # Tool
     "ComposioTool",
+    # Factory
+    "ComposioToolFactory",
 ]
