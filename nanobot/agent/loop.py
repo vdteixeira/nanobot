@@ -107,12 +107,23 @@ class AgentLoop:
         try:
             from nanobot.agent.tools.composio import ComposioClient
             from nanobot.agent.tools.composio.factory import ComposioToolFactory
+            from nanobot.agent.tools.composio.auth_tool import (
+                ComposioConnectTool,
+                ComposioStatusTool,
+                ComposioDisconnectTool,
+            )
 
             # Initialize client
             client = ComposioClient.get_instance(composio_config.api_key)
 
             # Get user ID (default from config, can be overridden per session later)
             user_id = composio_config.user_id
+
+            # Register auth tools first (always available)
+            self.tools.register(ComposioConnectTool(client, user_id))
+            self.tools.register(ComposioStatusTool(client, user_id))
+            self.tools.register(ComposioDisconnectTool(client, user_id))
+            logger.debug("Registered Composio auth tools")
 
             # Create tools for enabled apps (read-only for Phase 1)
             composio_tools = await ComposioToolFactory.create_tools_for_apps(
@@ -126,7 +137,7 @@ class AgentLoop:
             for tool in composio_tools:
                 self.tools.register(tool)
 
-            logger.info(f"Registered {len(composio_tools)} Composio tools")
+            logger.info(f"Registered {len(composio_tools) + 3} Composio tools (3 auth + {len(composio_tools)} actions)")
 
         except ImportError as e:
             logger.warning(f"Composio package not installed: {e}")
